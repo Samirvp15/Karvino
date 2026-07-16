@@ -3,6 +3,14 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { apiFetch, ApiClientError } from "@/lib/api";
 import { formatDate, formatMoney } from "@/lib/format";
+import {
+  Alert,
+  EmptyState,
+  Field,
+  PageHeader,
+  SkeletonRows,
+  StockBadge,
+} from "@/components/ui";
 import type { Paginated, Product, Sale } from "@/types";
 
 type CartLine = {
@@ -18,6 +26,8 @@ export default function SalesPage() {
   const [quantity, setQuantity] = useState("1");
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
     const [productsData, salesData] = await Promise.all([
@@ -26,16 +36,21 @@ export default function SalesPage() {
     ]);
     setProducts(productsData.data);
     setSales(salesData.data);
-    if (productsData.data[0] && !selectedProductId) {
-      setSelectedProductId(String(productsData.data[0].id));
-    }
-  }, [selectedProductId]);
+    setSelectedProductId((current) =>
+      current || (productsData.data[0] ? String(productsData.data[0].id) : ""),
+    );
+  }, []);
 
   useEffect(() => {
-    void load().catch((err) => {
-      setError(err instanceof ApiClientError ? err.message : "Error al cargar");
-    });
+    setLoading(true);
+    void load()
+      .catch((err) => {
+        setError(err instanceof ApiClientError ? err.message : "Error al cargar");
+      })
+      .finally(() => setLoading(false));
   }, [load]);
+
+  const selected = products.find((item) => String(item.id) === selectedProductId);
 
   const cartView = useMemo(() => {
     return cart.map((line) => {
@@ -46,18 +61,32 @@ export default function SalesPage() {
         product,
         unit_price: unit,
         subtotal: unit * line.quantity,
+        available: product?.stock ?? 0,
       };
     });
   }, [cart, products]);
 
   const total = cartView.reduce((sum, line) => sum + line.subtotal, 0);
   const itemsCount = cartView.reduce((sum, line) => sum + line.quantity, 0);
+  const overStock = cartView.some((line) => line.quantity > line.available);
 
   function addToCart() {
     const productId = Number(selectedProductId);
     const qty = Number(quantity);
     if (!productId || qty < 1) return;
 
+    const product = products.find((item) => item.id === productId);
+    if (!product) return;
+
+    const existingQty = cart.find((line) => line.product_id === productId)?.quantity ?? 0;
+    if (existingQty + qty > product.stock) {
+      setError(
+        `Stock insuficiente para ${product.name}. Disponible: ${product.stock}.`,
+      );
+      return;
+    }
+
+    setError(null);
     setCart((prev) => {
       const existing = prev.find((line) => line.product_id === productId);
       if (existing) {
@@ -76,136 +105,185 @@ export default function SalesPage() {
     event.preventDefault();
     setError(null);
     setMessage(null);
+    setSaving(true);
 
     try {
       const sale = await apiFetch<Sale>("/sales", {
         method: "POST",
         body: JSON.stringify({ items: cart }),
       });
-      setMessage(`Venta ${sale.sale_number} registrada.`);
+      setMessage(`Venta ${sale.sale_number} registrada correctamente.`);
       setCart([]);
       await load();
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "No se pudo crear la venta");
+    } finally {
+      setSaving(false);
     }
   }
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-      <section className="panel">
-        <h1 className="font-[family-name:var(--font-display)] text-2xl text-[var(--wine)]">
-          Nueva venta
-        </h1>
-        <p className="mt-1 text-sm text-[var(--muted)]">
-          Descuenta stock automáticamente y genera kardex SALIDA.
-        </p>
+    <div className="section-stack">
+      <section className="section-form panel">
+        <PageHeader
+          title="Nueva venta"
+          description="Arma el carrito arriba. Al confirmar se descuenta stock y se registra kardex SALIDA."
+        />
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_120px_auto]">
-          <select
-            className="input"
-            value={selectedProductId}
-            onChange={(e) => setSelectedProductId(e.target.value)}
-          >
-            {products.map((product) => (
-              <option key={product.id} value={product.id}>
-                {product.name} (stock {product.stock}) — {formatMoney(product.sale_price)}
-              </option>
-            ))}
-          </select>
-          <input
-            className="input"
-            type="number"
-            min={1}
-            value={quantity}
-            onChange={(e) => setQuantity(e.target.value)}
-          />
-          <button type="button" className="btn btn-ghost" onClick={addToCart}>
-            Agregar
-          </button>
+        <div className="form-grid">
+          <Field label="Producto">
+            <select
+              className="input"
+              value={selectedProductId}
+              onChange={(e) => setSelectedProductId(e.target.value)}
+              disabled={products.length === 0}
+            >
+              {products.map((product) => (
+                <option key={product.id} value={product.id}>
+                  {product.name} · stock {product.stock} · {formatMoney(product.sale_price)}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Cantidad">
+            <input
+              className="input"
+              type="number"
+              min={1}
+              max={selected?.stock ?? undefined}
+              value={quantity}
+              onChange={(e) => setQuantity(e.target.value)}
+            />
+          </Field>
+          <div className="flex items-end">
+            <button
+              type="button"
+              className="btn btn-ghost w-full"
+              onClick={addToCart}
+              disabled={!selected || selected.stock < 1}
+            >
+              Agregar al carrito
+            </button>
+          </div>
+          {selected ? (
+            <div className="flex items-end pb-2 text-sm text-[var(--muted)]">
+              Disponible: <span className="ml-2"><StockBadge stock={selected.stock} /></span>
+            </div>
+          ) : null}
         </div>
 
-        <form onSubmit={onSubmit} className="mt-5">
-          <div className="table-wrap">
-            <table className="data">
-              <thead>
-                <tr>
-                  <th>Producto</th>
-                  <th>Cant.</th>
-                  <th>P. unit.</th>
-                  <th>Subtotal</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {cartView.map((line) => (
-                  <tr key={line.product_id}>
-                    <td>{line.product?.name ?? line.product_id}</td>
-                    <td>{line.quantity}</td>
-                    <td>{formatMoney(line.unit_price)}</td>
-                    <td>{formatMoney(line.subtotal)}</td>
-                    <td>
-                      <button
-                        type="button"
-                        className="text-sm underline"
-                        onClick={() =>
-                          setCart((prev) =>
-                            prev.filter((item) => item.product_id !== line.product_id),
-                          )
-                        }
-                      >
-                        Quitar
-                      </button>
-                    </td>
+        <form onSubmit={onSubmit} className="mt-4 space-y-3">
+          {cartView.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-[var(--line)]">
+              <EmptyState
+                title="Carrito vacío"
+                description="Agrega uno o más vinos para registrar la venta."
+              />
+            </div>
+          ) : (
+            <div className="table-wrap rounded-xl border border-[var(--line)]">
+              <table className="data">
+                <thead>
+                  <tr>
+                    <th>Producto</th>
+                    <th>Cant.</th>
+                    <th>P. unit.</th>
+                    <th>Subtotal</th>
+                    <th />
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {cartView.map((line) => (
+                    <tr key={line.product_id}>
+                      <td>
+                        <div className="font-medium">{line.product?.name}</div>
+                        {line.quantity > line.available ? (
+                          <span className="badge badge-danger mt-1">Sin stock</span>
+                        ) : null}
+                      </td>
+                      <td>{line.quantity}</td>
+                      <td>{formatMoney(line.unit_price)}</td>
+                      <td className="font-semibold">{formatMoney(line.subtotal)}</td>
+                      <td>
+                        <button
+                          type="button"
+                          className="btn btn-danger btn-sm"
+                          onClick={() =>
+                            setCart((prev) =>
+                              prev.filter((item) => item.product_id !== line.product_id),
+                            )
+                          }
+                        >
+                          Quitar
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-4">
-            <div className="text-sm">
-              <p>Ítems: <strong>{itemsCount}</strong></p>
-              <p className="text-lg">
-                Total: <strong>{formatMoney(total)}</strong>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[var(--surface-2)] px-4 py-3">
+            <div>
+              <p className="text-sm text-[var(--muted)]">
+                {itemsCount} unidad{itemsCount === 1 ? "" : "es"} en carrito
+              </p>
+              <p className="font-[family-name:var(--font-display)] text-2xl text-[var(--wine)]">
+                {formatMoney(total)}
               </p>
             </div>
             <button
               type="submit"
               className="btn btn-primary"
-              disabled={cart.length === 0}
+              disabled={cart.length === 0 || saving || overStock}
             >
-              Confirmar venta
+              {saving ? "Procesando..." : "Confirmar venta"}
             </button>
           </div>
 
-          {error ? <p className="mt-3 text-sm text-[var(--wine)]">{error}</p> : null}
-          {message ? <p className="mt-3 text-sm text-[var(--ok)]">{message}</p> : null}
+          {error ? <Alert tone="error">{error}</Alert> : null}
+          {message ? <Alert tone="success">{message}</Alert> : null}
         </form>
       </section>
 
-      <section className="panel">
-        <h2 className="font-[family-name:var(--font-display)] text-2xl">Ventas recientes</h2>
-        <div className="table-wrap mt-4">
-          <table className="data">
-            <thead>
-              <tr>
-                <th>Nro</th>
-                <th>Fecha</th>
-                <th>Cant.</th>
-                <th>Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sales.map((sale) => (
-                <tr key={sale.id}>
-                  <td>{sale.sale_number}</td>
-                  <td>{formatDate(sale.created_at)}</td>
-                  <td>{sale.items_count}</td>
-                  <td>{formatMoney(sale.total)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <section className="section-results">
+        <div className="panel-flush">
+          <div className="border-b border-[var(--line)] px-4 py-4">
+            <h2 className="font-[family-name:var(--font-display)] text-xl">
+              Resultados · ventas recientes
+            </h2>
+            <p className="text-sm text-[var(--muted)]">Últimos movimientos de salida</p>
+          </div>
+
+          {loading ? (
+            <SkeletonRows rows={6} />
+          ) : sales.length === 0 ? (
+            <EmptyState title="Sin ventas" description="Las ventas confirmadas aparecerán aquí." />
+          ) : (
+            <div className="table-wrap">
+              <table className="data">
+                <thead>
+                  <tr>
+                    <th>Nro</th>
+                    <th>Fecha</th>
+                    <th>Cant.</th>
+                    <th>Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sales.map((sale) => (
+                    <tr key={sale.id}>
+                      <td className="font-medium">{sale.sale_number}</td>
+                      <td className="text-[var(--muted)]">{formatDate(sale.created_at)}</td>
+                      <td>{sale.items_count}</td>
+                      <td className="font-semibold">{formatMoney(sale.total)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </section>
     </div>
