@@ -35,11 +35,3 @@ Next.js + Tailwind + `fetch` nativo. Sin axios, React Query ni librerías UI. Me
 ## UI
 
 Paleta vinícola (vino tinto + papel cálido) con tipografías Fraunces / Source Sans 3, distinta del look genérico “AI purple/Inter”.
-
-## Qué se omitió a propósito (YAGNI)
-
-- Roles/RBAC complejos
-- Reportes PDF
-- Colas / eventos asíncronos
-- Multi-almacén
-- Facturación electrónica

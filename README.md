@@ -55,6 +55,7 @@ npm run dev
 ## Documentación
 
 - [Arquitectura](docs/Architecture.md)
+- [Diseño de BD](docs/Database.md)
 - [API](docs/API.md)
 - [Despliegue / ejecución](docs/Deployment.md)
 - [Decisiones técnicas](docs/Technical-Decisions.md)

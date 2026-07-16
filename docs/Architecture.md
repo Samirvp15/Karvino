@@ -43,6 +43,10 @@ apps/frontend  # Next.js UI
 
 ## Modelo de datos
 
+Documentación completa: [Diseño de BD](Database.md).
+
+Diagrama interactivo: [dbdiagram.io](https://dbdiagram.io/d/6a583b05c3a90dd98d48901b).
+
 - `users` — autenticación JWT
 - `products` — catálogo (soft delete)
 - `stock_entries` — ingresos de inventario
