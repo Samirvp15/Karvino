@@ -6,25 +6,25 @@ vendor/
 .env
 .env.local
 .env.*.local
-apps/api/.env
-apps/web/.env.local
+apps/backend/.env
+apps/frontend/.env.local
 
 # Laravel
-apps/api/storage/*.key
-apps/api/storage/logs/*
-apps/api/storage/framework/cache/*
-apps/api/storage/framework/sessions/*
-apps/api/storage/framework/views/*
-apps/api/bootstrap/cache/*.php
-!apps/api/bootstrap/cache/.gitignore
-!apps/api/storage/logs/.gitignore
-!apps/api/storage/framework/cache/.gitignore
-!apps/api/storage/framework/sessions/.gitignore
-!apps/api/storage/framework/views/.gitignore
+apps/backend/storage/*.key
+apps/backend/storage/logs/*
+apps/backend/storage/framework/cache/*
+apps/backend/storage/framework/sessions/*
+apps/backend/storage/framework/views/*
+apps/backend/bootstrap/cache/*.php
+!apps/backend/bootstrap/cache/.gitignore
+!apps/backend/storage/logs/.gitignore
+!apps/backend/storage/framework/cache/.gitignore
+!apps/backend/storage/framework/sessions/.gitignore
+!apps/backend/storage/framework/views/.gitignore
 
 # Next.js
-apps/web/.next/
-apps/web/out/
+apps/frontend/.next/
+apps/frontend/out/
 
 # IDE / OS
 .idea/
@@ -37,7 +37,7 @@ Thumbs.db
 
 # PHPUnit
 .phpunit.result.cache
-apps/api/.phpunit.result.cache
+apps/backend/.phpunit.result.cache
 
 # Misc
 npm-debug.log*

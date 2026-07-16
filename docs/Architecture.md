@@ -2,15 +2,22 @@
 
 ## Visión general
 
-Karvino es un monorepo con separación clara entre API y cliente web.
+Karvino es un monorepo con separación clara entre backend y frontend.
 
 ```
-[Next.js Web] --JWT--> [Laravel API /api/v1] --> [PostgreSQL]
-                              |
-                              +--> ProductService
-                              +--> InventoryService
-                              +--> SaleService
-                              +--> KardexService
+[Next.js Frontend] --JWT--> [Laravel Backend /api/v1] --> [PostgreSQL]
+                                    |
+                                    +--> ProductService
+                                    +--> InventoryService
+                                    +--> SaleService
+                                    +--> KardexService
+```
+
+Estructura de carpetas:
+
+```
+apps/backend   # Laravel API
+apps/frontend  # Next.js UI
 ```
 
 ## Capas backend

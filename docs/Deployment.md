@@ -16,7 +16,7 @@ Opción A — Docker (recomendado):
 docker compose up -d
 ```
 
-Opción B — PostgreSQL local: crea la base `karvino` y ajusta credenciales en `apps/api/.env`.
+Opción B — PostgreSQL local: crea la base `karvino` y ajusta credenciales en `apps/backend/.env`.
 
 ```sql
 CREATE DATABASE karvino;
@@ -33,7 +33,7 @@ Credenciales por defecto del compose:
 ## 2. Backend (Laravel)
 
 ```bash
-cd apps/api
+cd apps/backend
 cp .env.example .env
 composer install
 php artisan key:generate
@@ -52,28 +52,28 @@ Si prefieres no usar seeders PHP, puedes aplicar migraciones y luego ejecutar:
 psql -U postgres -d karvino -f database/seed.sql
 ```
 
-(El archivo está en `apps/api/database/seed.sql`. Las migraciones siguen siendo la fuente de verdad del esquema.)
+(El archivo está en `apps/backend/database/seed.sql`. Las migraciones siguen siendo la fuente de verdad del esquema.)
 
 ## 3. Frontend (Next.js)
 
 ```bash
-cd apps/web
+cd apps/frontend
 cp .env.example .env.local
 npm install
 npm run dev
 ```
 
-Web disponible en `http://localhost:3000`.
+Frontend disponible en `http://localhost:3000`.
 
 ## Credenciales de prueba
 
 - **Email:** `admin@karvino.test`
 - **Password:** `password`
 
-## Tests API
+## Tests backend
 
 ```bash
-cd apps/api
+cd apps/backend
 php artisan test
 ```
 
@@ -81,8 +81,8 @@ php artisan test
 
 | App | Archivo |
 |-----|---------|
-| API | `apps/api/.env.example` |
-| Web | `apps/web/.env.example` |
+| Backend | `apps/backend/.env.example` |
+| Frontend | `apps/frontend/.env.example` |
 
 ## Empaquetado para entrega
 

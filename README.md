@@ -12,9 +12,9 @@ Sistema de ventas, inventario y kardex de vinos.
 
 ```
 karvino/
-├── apps/api   # API REST Laravel
-├── apps/web   # Frontend Next.js
-├── docs/      # Documentación técnica
+├── apps/backend   # API REST Laravel
+├── apps/frontend  # Frontend Next.js
+├── docs/          # Documentación técnica
 └── docker-compose.yml
 ```
 
@@ -26,8 +26,8 @@ Ver guía completa en [docs/Deployment.md](docs/Deployment.md).
 # 1) PostgreSQL
 docker compose up -d
 
-# 2) API
-cd apps/api
+# 2) Backend
+cd apps/backend
 cp .env.example .env
 composer install
 php artisan key:generate
@@ -35,15 +35,15 @@ php artisan jwt:secret
 php artisan migrate --seed
 php artisan serve
 
-# 3) Web (otra terminal)
-cd apps/web
+# 3) Frontend (otra terminal)
+cd apps/frontend
 cp .env.example .env.local
 npm install
 npm run dev
 ```
 
 - Frontend: http://localhost:3000  
-- API: http://localhost:8000/api/v1  
+- Backend API: http://localhost:8000/api/v1  
 
 ## Credenciales de prueba
 

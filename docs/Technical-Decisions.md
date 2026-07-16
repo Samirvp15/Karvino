@@ -2,7 +2,7 @@
 
 ## Monorepo
 
-Se eligió un monorepo (`apps/api` + `apps/web`) para entregar un solo repositorio evaluable, con historial Git unificado y documentación centralizada en `docs/`.
+Se eligió un monorepo (`apps/backend` + `apps/frontend`) para entregar un solo repositorio evaluable, con historial Git unificado y documentación centralizada en `docs/`.
 
 ## Laravel + Service Layer
 
